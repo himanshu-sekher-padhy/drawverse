@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String
+  email     String?  @unique
+  password  String?
+  avatar    String?
+  provider  String   @default("GUEST")
+  xp        Int      @default(0)
+  level     Int      @default(1)
+  wins      Int      @default(0)
+  matches   Int      @default(0)
+  accuracy  Float    @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  matchPlayers MatchPlayer[]
+  reportsMade  Report[]      @relation("Reporter")
+  reportsReceived Report[]   @relation("Reported")
+  friendsA     Friend[]      @relation("UserA")
+  friendsB     Friend[]      @relation("UserB")
+
+  @@map("users")
+}
+
+model Match {
+  id         String    @id @default(uuid())
+  roomId     String    @map("room_id")
+  winnerId   String?   @map("winner_id")
+  startedAt  DateTime  @default(now()) @map("started_at")
+  endedAt    DateTime? @map("ended_at")
+  difficulty String    @default("MEDIUM")
+
+  players MatchPlayer[]
+
+  @@map("matches")
+}
+
+model MatchPlayer {
+  id       String @id @default(uuid())
+  matchId  String @map("match_id")
+  userId   String @map("user_id")
+  score    Int    @default(0)
+  accuracy Float  @default(0)
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("match_players")
+}
+
+model Word {
+  id        String @id @default(uuid())
+  word      String
+  category  String
+  difficulty String @default("MEDIUM")
+  timesUsed Int    @default(0) @map("times_used")
+
+  @@map("words")
+}
+
+model Friend {
+  id     String @id @default(uuid())
+  userA  String @map("user_a")
+  userB  String @map("user_b")
+  status String @default("PENDING")
+
+  userAFk User @relation("UserA", fields: [userA], references: [id], onDelete: Cascade)
+  userBFk User @relation("UserB", fields: [userB], references: [id], onDelete: Cascade)
+
+  @@map("friends")
+}
+
+model Achievement {
+  id     String @id @default(uuid())
+  title  String
+  reward Int    @default(0)
+
+  @@map("achievements")
+}
+
+model Report {
+  id         String @id @default(uuid())
+  reporterId String @map("reporter_id")
+  reportedId String @map("reported_id")
+  reason     String
+
+  reporter User @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reported User @relation("Reported", fields: [reportedId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
